@@ -1,19 +1,97 @@
 import Phaser from 'phaser';
 import { config } from '../config.js';
+import { starterDesign } from '../vehicle/parts.js';
 
-// Workshop scaffold. Keep editable designs as plain data.
+// Workshop designs stay as plain data until DriveScene turns them into physics bodies.
 export class WorkshopScene extends Phaser.Scene {
   constructor() { super('Workshop'); }
+
+  preload() {
+    if (!this.textures.exists('frame')) this.load.image('frame', 'assets/frame.png');
+    if (!this.textures.exists('wheel')) this.load.image('wheel', 'assets/wheel.png');
+  }
+
   create() {
     this.cameras.main.setBackgroundColor('#eee8da');
+    this.design = (this.registry.get('design') ?? starterDesign).map(part => ({ ...part }));
+    this.registry.set('design', this.design);
+    this.selectedType = 'frame';
+    this.partSprites = [];
+    this.origin = { x: config.width / 2, y: config.height / 2 };
+
     const grid = this.add.graphics();
     const resize = ({ width, height }) => {
+      this.origin = { x: width / 2, y: Math.min(config.height / 2, height - 160) };
       grid.clear().lineStyle(1, 0xd8d1c0);
       for (let x = 0; x < width; x += config.gridSize) grid.lineBetween(x, 0, x, height);
       for (let y = 0; y < height; y += config.gridSize) grid.lineBetween(0, y, width, y);
+      this.renderDesign();
     };
     resize(this.scale.gameSize);
     this.scale.on('resize', resize);
     this.events.once('shutdown', () => this.scale.off('resize', resize));
+
+    this.add.text(24, 72, 'Choose a part, then click a grid cell to place it.', {
+      fontFamily: 'system-ui, sans-serif', fontSize: '16px', color: '#263f36',
+    });
+    this.createPartButton('frame', 24, 104, 'Frame');
+    this.createPartButton('wheel', 150, 104, 'Wheel');
+    this.statusText = this.add.text(24, 145, '', {
+      fontFamily: 'system-ui, sans-serif', fontSize: '13px', color: '#76553d',
+    });
+    this.updateStatus();
+
+    this.input.on('pointerdown', pointer => {
+      if (pointer.y < 170) return;
+      this.placePart(pointer);
+    });
+  }
+
+  createPartButton(type, x, y, label) {
+    const button = this.add.container(x, y);
+    const background = this.add.rectangle(0, 0, 112, 42, 0xfff9e9).setStrokeStyle(1, 0x9b8b70);
+    const icon = this.add.image(-35, 0, type).setDisplaySize(type === 'wheel' ? 30 : 34, type === 'wheel' ? 30 : 34);
+    const text = this.add.text(-12, -9, label, { fontSize: '15px', color: '#263f36' });
+    button.add([background, icon, text]);
+    button.setSize(112, 42).setInteractive({ useHandCursor: true });
+    button.on('pointerdown', (_pointer, _localX, _localY, event) => {
+      event.stopPropagation();
+      this.selectedType = type;
+      this.updateStatus();
+    });
+  }
+
+  placePart(pointer) {
+    const x = Math.round((pointer.worldX - this.origin.x) / config.gridSize);
+    const y = Math.round((pointer.worldY - this.origin.y) / config.gridSize);
+    if (Math.abs(x) > 12 || Math.abs(y) > 8) {
+      this.statusText.setText('Click within the workshop grid.');
+      return;
+    }
+    if (this.design.some(part => part.x === x && part.y === y)) {
+      this.statusText.setText('That grid cell is already occupied.');
+      return;
+    }
+    this.design.push({ type: this.selectedType, x, y, rotation: 0 });
+    this.registry.set('design', this.design);
+    this.renderDesign();
+    this.updateStatus();
+  }
+
+  renderDesign() {
+    if (!this.partSprites) return;
+    this.partSprites.forEach(sprite => sprite.destroy());
+    this.partSprites = this.design.map(part => this.add.image(
+      this.origin.x + part.x * config.gridSize,
+      this.origin.y + part.y * config.gridSize,
+      part.type,
+    ).setDisplaySize(
+      part.type === 'wheel' ? config.wheelRadius * 2.04 : config.gridSize * 1.22,
+      part.type === 'wheel' ? config.wheelRadius * 2.04 : config.gridSize * 1.22,
+    ));
+  }
+
+  updateStatus() {
+    if (this.statusText) this.statusText.setText(`Selected: ${this.selectedType}. Parts: ${this.design.length}`);
   }
 }

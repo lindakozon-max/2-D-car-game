@@ -35,11 +35,12 @@ export class WorkshopScene extends Phaser.Scene {
     this.scale.on('resize', resize);
     this.events.once('shutdown', () => this.scale.off('resize', resize));
 
-    this.add.text(24, 72, 'Choose a part, then click a grid cell to place it.', {
+    this.add.text(24, 72, 'Choose a part, click the grid to place it, or click a part to delete it.', {
       fontFamily: 'system-ui, sans-serif', fontSize: '16px', color: '#263f36',
     });
     this.createPartButton('frame', 24, 104, 'Frame');
     this.createPartButton('wheel', 150, 104, 'Wheel');
+    this.createActionButton(276, 104, 'Clear', () => this.clearDesign());
     this.statusText = this.add.text(24, 145, '', {
       fontFamily: 'system-ui, sans-serif', fontSize: '13px', color: '#76553d',
     });
@@ -68,6 +69,34 @@ export class WorkshopScene extends Phaser.Scene {
     });
   }
 
+  createActionButton(x, y, label, action) {
+    const button = this.add.container(x, y);
+    const background = this.add.rectangle(0, 0, 112, 42, 0xfff9e9).setStrokeStyle(1, 0x9b8b70);
+    const text = this.add.text(-28, -9, label, { fontSize: '15px', color: '#263f36' });
+    button.add([background, text]);
+    button.setSize(112, 42).setInteractive({ useHandCursor: true });
+    button.on('pointerdown', (_pointer, _localX, _localY, event) => {
+      event.stopPropagation();
+      action();
+    });
+  }
+
+  clearDesign() {
+    this.design.length = 0;
+    this.registry.set('design', this.design);
+    this.renderDesign();
+    this.showValidationError('');
+    this.updateStatus();
+  }
+
+  deletePart(index) {
+    this.design.splice(index, 1);
+    this.registry.set('design', this.design);
+    this.renderDesign();
+    this.showValidationError('');
+    this.updateStatus();
+  }
+
   placePart(pointer) {
     const x = Math.round((pointer.worldX - this.origin.x) / config.gridSize);
     const y = Math.round((pointer.worldY - this.origin.y) / config.gridSize);
@@ -93,14 +122,22 @@ export class WorkshopScene extends Phaser.Scene {
   renderDesign() {
     if (!this.partSprites) return;
     this.partSprites.forEach(sprite => sprite.destroy());
-    this.partSprites = this.design.map(part => this.add.image(
-      this.origin.x + part.x * config.gridSize,
-      this.origin.y + part.y * config.gridSize,
-      part.type,
-    ).setDisplaySize(
-      part.type === 'wheel' ? config.wheelRadius * 2.04 : config.gridSize * 1.22,
-      part.type === 'wheel' ? config.wheelRadius * 2.04 : config.gridSize * 1.22,
-    ));
+    this.partSprites = this.design.map((part, index) => {
+      const sprite = this.add.image(
+        this.origin.x + part.x * config.gridSize,
+        this.origin.y + part.y * config.gridSize,
+        part.type,
+      ).setDisplaySize(
+        part.type === 'wheel' ? config.wheelRadius * 2.04 : config.gridSize * 1.22,
+        part.type === 'wheel' ? config.wheelRadius * 2.04 : config.gridSize * 1.22,
+      );
+      sprite.setInteractive({ useHandCursor: true });
+      sprite.on('pointerdown', (_pointer, _localX, _localY, event) => {
+        event.stopPropagation();
+        this.deletePart(index);
+      });
+      return sprite;
+    });
   }
 
   updateStatus() {

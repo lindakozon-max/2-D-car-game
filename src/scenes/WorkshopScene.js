@@ -21,7 +21,11 @@ export class WorkshopScene extends Phaser.Scene {
 
     const grid = this.add.graphics();
     const resize = ({ width, height }) => {
-      this.origin = { x: width / 2, y: Math.min(config.height / 2, height - 160) };
+      const snapToGrid = value => Math.round(value / config.gridSize) * config.gridSize;
+      this.origin = {
+        x: snapToGrid(width / 2),
+        y: snapToGrid(Math.min(config.height / 2, Math.max(config.gridSize * 2, height - 160))),
+      };
       grid.clear().lineStyle(1, 0xd8d1c0);
       for (let x = 0; x < width; x += config.gridSize) grid.lineBetween(x, 0, x, height);
       for (let y = 0; y < height; y += config.gridSize) grid.lineBetween(0, y, width, y);
@@ -39,10 +43,13 @@ export class WorkshopScene extends Phaser.Scene {
     this.statusText = this.add.text(24, 145, '', {
       fontFamily: 'system-ui, sans-serif', fontSize: '13px', color: '#76553d',
     });
+    this.errorText = this.add.text(24, 166, '', {
+      fontFamily: 'system-ui, sans-serif', fontSize: '13px', color: '#a43f32',
+    });
     this.updateStatus();
 
     this.input.on('pointerdown', pointer => {
-      if (pointer.y < 170) return;
+      if (pointer.y < 190) return;
       this.placePart(pointer);
     });
   }
@@ -72,9 +79,14 @@ export class WorkshopScene extends Phaser.Scene {
       this.statusText.setText('That grid cell is already occupied.');
       return;
     }
+    if (this.design.length >= 60) {
+      this.showValidationError('The design already has 60 parts, the maximum.');
+      return;
+    }
     this.design.push({ type: this.selectedType, x, y, rotation: 0 });
     this.registry.set('design', this.design);
     this.renderDesign();
+    this.showValidationError('');
     this.updateStatus();
   }
 
@@ -93,5 +105,9 @@ export class WorkshopScene extends Phaser.Scene {
 
   updateStatus() {
     if (this.statusText) this.statusText.setText(`Selected: ${this.selectedType}. Parts: ${this.design.length}`);
+  }
+
+  showValidationError(message) {
+    if (this.errorText) this.errorText.setText(message ? `Cannot open Drive: ${message}` : '');
   }
 }

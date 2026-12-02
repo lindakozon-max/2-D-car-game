@@ -11,7 +11,7 @@ export function validateDesign(design) {
   }
   const cells = new Set();
   for (const part of design) {
-    if (!part || !['frame', 'wheel'].includes(part.type)) return 'Only frames and wheels work in the starter.';
+    if (!part || !['frame', 'wheel', 'window', 'seat', 'light'].includes(part.type)) return 'Use frames, wheels, windows, seats, and lights.';
     if (!Number.isInteger(part.x) || !Number.isInteger(part.y) || Math.abs(part.x) > 12 || Math.abs(part.y) > 8) return 'Parts must use grid coordinates within the workshop.';
     if (part.rotation !== undefined && part.rotation !== 0) return 'This part does not support rotation yet.';
     const key = `${part.x},${part.y}`;

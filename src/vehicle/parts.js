@@ -3,6 +3,9 @@
 export const parts = {
   frame: { cost: 20, color: 0xffc857 },
   wheel: { cost: 30, color: 0x18202d },
+  window: { cost: 10, color: 0x73c8d6 },
+  seat: { cost: 10, color: 0x9b4935 },
+  light: { cost: 10, color: 0xfff0a3 },
   booster: { cost: 50, color: 0xfe795d },
 };
 

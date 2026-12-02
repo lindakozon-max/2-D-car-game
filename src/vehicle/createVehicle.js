@@ -33,5 +33,5 @@ export function createVehicle(scene, design, origin = config.spawn) {
     });
     return wheel;
   });
-  return { chassis, wheels, blockOffsets };
+  return { chassis, wheels, blockOffsets, design };
 }

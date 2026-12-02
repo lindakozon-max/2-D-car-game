@@ -6,6 +6,17 @@ import { starterDesign } from '../vehicle/parts.js';
 export class WorkshopScene extends Phaser.Scene {
   constructor() { super('Workshop'); }
 
+  createPartTextures() {
+    const graphics = this.make.graphics({ x: 0, y: 0, add: false });
+    graphics.fillStyle(0x73c8d6).fillRoundedRect(2, 8, 36, 24, 5).lineStyle(3, 0x31535a).strokeRoundedRect(2, 8, 36, 24, 5);
+    graphics.generateTexture('window', 40, 40);
+    graphics.clear().fillStyle(0x9b4935).fillRoundedRect(5, 5, 30, 30, 5).fillStyle(0xd67a4c).fillRect(8, 8, 24, 9);
+    graphics.generateTexture('seat', 40, 40);
+    graphics.clear().fillStyle(0xfff0a3).fillCircle(20, 20, 15).lineStyle(3, 0x785b27).strokeCircle(20, 20, 15);
+    graphics.generateTexture('light', 40, 40);
+    graphics.destroy();
+  }
+
   preload() {
     if (!this.textures.exists('frame')) this.load.image('frame', 'assets/frame.png');
     if (!this.textures.exists('wheel')) this.load.image('wheel', 'assets/wheel.png');
@@ -13,7 +24,10 @@ export class WorkshopScene extends Phaser.Scene {
 
   create() {
     this.cameras.main.setBackgroundColor('#eee8da');
+    this.createPartTextures();
     this.design = (this.registry.get('design') ?? starterDesign).map(part => ({ ...part }));
+    this.history = [this.cloneDesign(this.design)];
+    this.historyIndex = 0;
     this.registry.set('design', this.design);
     this.selectedType = 'frame';
     this.partSprites = [];
@@ -40,7 +54,12 @@ export class WorkshopScene extends Phaser.Scene {
     });
     this.createPartButton('frame', 24, 104, 'Frame');
     this.createPartButton('wheel', 150, 104, 'Wheel');
-    this.createActionButton(276, 104, 'Clear', () => this.clearDesign());
+    this.createPartButton('window', 276, 104, 'Window');
+    this.createPartButton('seat', 402, 104, 'Seat');
+    this.createPartButton('light', 528, 104, 'Light');
+    this.createActionButton(654, 104, 'Undo', () => this.undo());
+    this.createActionButton(780, 104, 'Redo', () => this.redo());
+    this.createActionButton(906, 104, 'Clear', () => this.clearDesign());
     this.statusText = this.add.text(24, 145, '', {
       fontFamily: 'system-ui, sans-serif', fontSize: '13px', color: '#76553d',
     });
@@ -82,19 +101,44 @@ export class WorkshopScene extends Phaser.Scene {
   }
 
   clearDesign() {
-    this.design.length = 0;
-    this.registry.set('design', this.design);
+    if (this.design.length) this.updateDesign([]);
+  }
+
+  deletePart(index) {
+    this.updateDesign(this.design.filter((_part, partIndex) => partIndex !== index));
+  }
+
+  cloneDesign(design) {
+    return design.map(part => ({ ...part }));
+  }
+
+  updateDesign(design) {
+    this.design = this.cloneDesign(design);
+    this.history = this.history.slice(0, this.historyIndex + 1);
+    this.history.push(this.cloneDesign(this.design));
+    if (this.history.length > 50) this.history.shift();
+    this.historyIndex = this.history.length - 1;
+    this.registry.set('design', this.cloneDesign(this.design));
     this.renderDesign();
     this.showValidationError('');
     this.updateStatus();
   }
 
-  deletePart(index) {
-    this.design.splice(index, 1);
-    this.registry.set('design', this.design);
+  restoreHistory(index) {
+    this.historyIndex = index;
+    this.design = this.cloneDesign(this.history[index]);
+    this.registry.set('design', this.cloneDesign(this.design));
     this.renderDesign();
     this.showValidationError('');
     this.updateStatus();
+  }
+
+  undo() {
+    if (this.historyIndex > 0) this.restoreHistory(this.historyIndex - 1);
+  }
+
+  redo() {
+    if (this.historyIndex < this.history.length - 1) this.restoreHistory(this.historyIndex + 1);
   }
 
   placePart(pointer) {
@@ -112,11 +156,7 @@ export class WorkshopScene extends Phaser.Scene {
       this.showValidationError('The design already has 60 parts, the maximum.');
       return;
     }
-    this.design.push({ type: this.selectedType, x, y, rotation: 0 });
-    this.registry.set('design', this.design);
-    this.renderDesign();
-    this.showValidationError('');
-    this.updateStatus();
+    this.updateDesign([...this.design, { type: this.selectedType, x, y, rotation: 0 }]);
   }
 
   renderDesign() {
@@ -128,8 +168,8 @@ export class WorkshopScene extends Phaser.Scene {
         this.origin.y + part.y * config.gridSize,
         part.type,
       ).setDisplaySize(
-        part.type === 'wheel' ? config.wheelRadius * 2.04 : config.gridSize * 1.22,
-        part.type === 'wheel' ? config.wheelRadius * 2.04 : config.gridSize * 1.22,
+        part.type === 'wheel' ? config.wheelRadius * 2.04 : part.type === 'frame' ? config.gridSize * 1.22 : config.gridSize,
+        part.type === 'wheel' ? config.wheelRadius * 2.04 : part.type === 'frame' ? config.gridSize * 1.22 : config.gridSize,
       );
       sprite.setInteractive({ useHandCursor: true });
       sprite.on('pointerdown', (_pointer, _localX, _localY, event) => {

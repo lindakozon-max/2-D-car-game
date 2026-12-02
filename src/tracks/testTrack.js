@@ -1,11 +1,11 @@
 import { config } from '../config.js';
 
-export const trackWidth = 3400;
+export const trackWidth = 5000;
 
 export function createTestTrack(scene) {
   const graphics = scene.add.graphics();
   const sections = [
-    { x: 1700, y: 580, width: 3400, height: 80, angle: 0 },
+    { x: trackWidth / 2, y: 580, width: trackWidth, height: 100, angle: 0 },
     { x: 820, y: 516, width: 310, height: 28, angle: -0.15 },
     { x: 1150, y: 514, width: 160, height: 32, angle: 0 },
   ];

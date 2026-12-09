@@ -14,15 +14,13 @@ export class WorkshopScene extends Phaser.Scene {
     graphics.generateTexture('seat', 40, 40);
     graphics.clear().fillStyle(0xfff0a3).fillCircle(20, 20, 15).lineStyle(3, 0x785b27).strokeCircle(20, 20, 15);
     graphics.generateTexture('light', 40, 40);
-    graphics.clear().fillStyle(0xd94b32).fillTriangle(20, 2, 5, 35, 35, 35).lineStyle(3, 0x662b22).strokeTriangle(20, 2, 5, 35, 35, 35);
-    graphics.fillStyle(0xffdf8a).fillTriangle(20, 12, 14, 29, 26, 29);
-    graphics.generateTexture('booster', 40, 40);
     graphics.destroy();
   }
 
   preload() {
     if (!this.textures.exists('frame')) this.load.image('frame', 'assets/frame.png');
     if (!this.textures.exists('wheel')) this.load.image('wheel', 'assets/wheel.png');
+    if (!this.textures.exists('booster')) this.load.image('booster', 'assets/rocket-booster.png');
   }
 
   create() {

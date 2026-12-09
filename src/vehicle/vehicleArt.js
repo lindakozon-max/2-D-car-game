@@ -2,8 +2,8 @@ import { config } from '../config.js';
 
 // Rendering stays separate from the important physics and design data.
 export function loadVehicleArt(scene) {
-  for (const name of ['frame', 'wheel', 'desert-background']) {
-    if (!scene.textures.exists(name)) scene.load.image(name, `assets/${name}.png`);
+  for (const [name, file] of [['frame', 'frame'], ['wheel', 'wheel'], ['desert-background', 'desert-background'], ['booster', 'rocket-booster']]) {
+    if (!scene.textures.exists(name)) scene.load.image(name, `assets/${file}.png`);
   }
 }
 

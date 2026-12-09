@@ -34,8 +34,5 @@ export function validateDesign(design) {
     }
   }
   if (connected.size !== frames.length) return 'Connect every frame edge-to-edge.';
-  for (const wheel of design.filter(part => part.type === 'wheel')) {
-    if (!frames.some(frame => frame.x === wheel.x && frame.y === wheel.y - 1)) return 'Place each wheel one cell below a frame.';
-  }
   return null;
 }

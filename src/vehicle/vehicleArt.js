@@ -12,12 +12,12 @@ export function createVehicleArt(scene, vehicle) {
     .map((part, index) => ({ part, index }))
     .filter(({ part }) => ['window', 'seat', 'light', 'booster'].includes(part.type))
     .map(({ part }) => ({
-      sprite: scene.add.image(0, 0, part.type).setDisplaySize(config.gridSize * 0.9, config.gridSize * 0.9),
+      sprite: scene.add.image(0, 0, part.type).setDisplaySize(config.gridSize * 0.9, config.gridSize * 0.9).setDepth(2),
       offset: { x: part.x * config.gridSize, y: part.y * config.gridSize },
     }));
   return {
-    frames: vehicle.blockOffsets.map(() => scene.add.image(0, 0, 'frame').setDisplaySize(config.gridSize * 1.22, config.gridSize * 1.22)),
-    wheels: vehicle.wheels.map(() => scene.add.image(0, 0, 'wheel').setDisplaySize(config.wheelRadius * 2.04, config.wheelRadius * 2.04)),
+    frames: vehicle.blockOffsets.map(() => scene.add.image(0, 0, 'frame').setDisplaySize(config.gridSize * 1.22, config.gridSize * 1.22).setDepth(2)),
+    wheels: vehicle.wheels.map(() => scene.add.image(0, 0, 'wheel').setDisplaySize(config.wheelRadius * 2.04, config.wheelRadius * 2.04).setDepth(2)),
     decorations,
   };
 }

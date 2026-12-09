@@ -27,12 +27,28 @@ export class DriveScene extends Phaser.Scene {
     this.fuelCapacity = Math.min(this.vehicle.boosterCount, 100) * 10;
     this.fuel = this.fuelCapacity;
     if (this.fuelCapacity) {
-      this.fuelText = this.add.text(config.width - 290, 24, '', {
-        fontFamily: 'monospace', fontSize: '18px', color: '#fff9e9',
-        backgroundColor: '#263f36cc', padding: { x: 12, y: 8 },
-      }).setScrollFactor(0);
+      this.fuelGauge = this.add.graphics().setScrollFactor(0);
+      this.fuelGauge.setDepth(10);
+      this.fuelText = this.add.text(config.width - 218, 27, '', {
+        fontFamily: 'monospace', fontSize: '17px', color: '#fff9e9',
+        backgroundColor: '#263f36cc', padding: { x: 10, y: 8 },
+      }).setScrollFactor(0).setDepth(10);
       this.updateFuelText();
     }
+    this.roadGraphics = this.add.graphics().setDepth(1);
+    this.roadSegments = [];
+    this.roadHint = this.add.text(18, 72, 'Drag on the ground to draw a road', {
+      fontFamily: 'monospace', fontSize: '14px', color: '#fff9e9',
+      backgroundColor: '#263f36cc', padding: { x: 9, y: 6 },
+    }).setScrollFactor(0).setDepth(10);
+    this.input.on('pointerdown', this.startRoadDrawing, this);
+    this.input.on('pointermove', this.continueRoadDrawing, this);
+    this.input.on('pointerup', this.finishRoadDrawing, this);
+    this.events.once('shutdown', () => {
+      this.input.off('pointerdown', this.startRoadDrawing, this);
+      this.input.off('pointermove', this.continueRoadDrawing, this);
+      this.input.off('pointerup', this.finishRoadDrawing, this);
+    });
     this.keys = this.input.keyboard.addKeys({ left: 'A', right: 'D', arrowLeft: 'LEFT', arrowRight: 'RIGHT', brake: 'SPACE', reset: 'R' }, false);
     this.cameras.main.setBounds(0, -240, trackWidth, 840);
     updateVehicleArt(this.art, this.vehicle);
@@ -64,5 +80,61 @@ export class DriveScene extends Phaser.Scene {
   updateFuelText(usingBoost = false) {
     const speed = Math.min(100, 1 + this.vehicle.boosterCount * 0.99);
     this.fuelText.setText(`ROCKET FUEL ${this.fuel.toFixed(1)} / ${this.fuelCapacity}s\n${usingBoost ? `${speed.toFixed(0)}x BOOST` : 'Release throttle to refuel'}`);
+    const fillWidth = 48 * this.fuel / this.fuelCapacity;
+    this.fuelGauge.clear();
+    this.fuelGauge.fillStyle(0x263f36, 0.9).fillRoundedRect(config.width - 282, 24, 58, 42, 7);
+    if (fillWidth > 0) this.fuelGauge.fillStyle(this.fuel / this.fuelCapacity < 0.2 ? 0xe45b3e : 0xe9bd50).fillRoundedRect(config.width - 277, 29, fillWidth, 32, 4);
+    this.fuelGauge.lineStyle(3, 0xfff9e9).strokeRoundedRect(config.width - 282, 24, 58, 42, 7);
+    this.fuelGauge.fillStyle(0xfff9e9).fillRect(config.width - 268, 18, 20, 6);
+  }
+
+  startRoadDrawing(pointer) {
+    if (!pointer.leftButtonDown()) return;
+    this.isDrawingRoad = true;
+    this.roadPoints = [{ x: pointer.worldX, y: pointer.worldY }];
+    this.drawRoadPreview();
+  }
+
+  continueRoadDrawing(pointer) {
+    if (!this.isDrawingRoad || !pointer.isDown) return;
+    const point = { x: pointer.worldX, y: pointer.worldY };
+    const last = this.roadPoints[this.roadPoints.length - 1];
+    if (Phaser.Math.Distance.Between(point.x, point.y, last.x, last.y) >= 16) {
+      this.roadPoints.push(point);
+      this.drawRoadPreview();
+    }
+  }
+
+  finishRoadDrawing(pointer) {
+    if (!this.isDrawingRoad) return;
+    this.isDrawingRoad = false;
+    const last = this.roadPoints[this.roadPoints.length - 1];
+    const end = { x: pointer.worldX, y: pointer.worldY };
+    if (Phaser.Math.Distance.Between(end.x, end.y, last.x, last.y) >= 8) this.roadPoints.push(end);
+    for (let index = 1; index < this.roadPoints.length; index++) {
+      const start = this.roadPoints[index - 1], finish = this.roadPoints[index];
+      const length = Phaser.Math.Distance.Between(start.x, start.y, finish.x, finish.y);
+      if (length < 8) continue;
+      const angle = Phaser.Math.Angle.Between(start.x, start.y, finish.x, finish.y);
+      this.matter.add.rectangle((start.x + finish.x) / 2, (start.y + finish.y) / 2, length + 18, 28, {
+        isStatic: true, angle, friction: 0.9,
+      });
+      this.roadSegments.push({ start, finish });
+    }
+    this.roadPoints = [];
+    this.drawRoadPreview();
+  }
+
+  drawRoadPreview() {
+    this.roadGraphics.clear();
+    this.roadGraphics.lineStyle(28, 0x987251, 1);
+    for (const { start, finish } of this.roadSegments) this.roadGraphics.lineBetween(start.x, start.y, finish.x, finish.y);
+    if (this.isDrawingRoad && this.roadPoints.length > 1) {
+      this.roadGraphics.lineStyle(28, 0xe9bd50, 0.75);
+      for (let index = 1; index < this.roadPoints.length; index++) {
+        const start = this.roadPoints[index - 1], finish = this.roadPoints[index];
+        this.roadGraphics.lineBetween(start.x, start.y, finish.x, finish.y);
+      }
+    }
   }
 }

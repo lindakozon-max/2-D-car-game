@@ -7,9 +7,9 @@ test('starter can be built and has a predictable cost', () => {
   assert.equal(validateDesign(starterDesign), null);
   assert.equal(designCost(starterDesign), 120);
 });
-test('rejects disconnected frames and unsupported wheel attachments', () => {
+test('rejects disconnected frames and accepts wheels without a frame directly above', () => {
   assert.match(validateDesign([{ type: 'frame', x: 0, y: 0 }, { type: 'frame', x: 3, y: 0 }]), /Connect/);
-  assert.match(validateDesign([{ type: 'frame', x: 0, y: 0 }, { type: 'wheel', x: 2, y: 1 }]), /below a frame/);
+  assert.equal(validateDesign([{ type: 'frame', x: 0, y: 0 }, { type: 'wheel', x: 2, y: 1 }]), null);
 });
 test('rejects overlaps, malformed data and features not implemented yet', () => {
   assert.ok(validateDesign(null));

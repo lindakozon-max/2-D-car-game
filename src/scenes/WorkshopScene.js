@@ -52,14 +52,14 @@ export class WorkshopScene extends Phaser.Scene {
     this.add.text(24, 72, 'Choose a part, click the grid to place it, or click a part to delete it.', {
       fontFamily: 'system-ui, sans-serif', fontSize: '16px', color: '#263f36',
     });
-    this.createPartButton('frame', 24, 104, 'Frame');
-    this.createPartButton('wheel', 150, 104, 'Wheel');
-    this.createPartButton('window', 276, 104, 'Window');
-    this.createPartButton('seat', 402, 104, 'Seat');
-    this.createPartButton('light', 528, 104, 'Light');
-    this.createActionButton(654, 104, 'Undo', () => this.undo());
-    this.createActionButton(780, 104, 'Redo', () => this.redo());
-    this.createActionButton(906, 104, 'Clear', () => this.clearDesign());
+    this.createPartButton('frame', 80, 104, 'Frame');
+    this.createPartButton('wheel', 206, 104, 'Wheel');
+    this.createPartButton('window', 332, 104, 'Window');
+    this.createPartButton('seat', 458, 104, 'Seat');
+    this.createPartButton('light', 584, 104, 'Light');
+    this.createActionButton(710, 104, 'Undo', () => this.undo());
+    this.createActionButton(836, 104, 'Redo', () => this.redo());
+    this.createActionButton(962, 104, 'Clear', () => this.clearDesign());
     this.statusText = this.add.text(24, 145, '', {
       fontFamily: 'system-ui, sans-serif', fontSize: '13px', color: '#76553d',
     });
@@ -142,8 +142,8 @@ export class WorkshopScene extends Phaser.Scene {
   }
 
   placePart(pointer) {
-    const x = Math.round((pointer.worldX - this.origin.x) / config.gridSize);
-    const y = Math.round((pointer.worldY - this.origin.y) / config.gridSize);
+    const x = Math.floor((pointer.worldX - this.origin.x) / config.gridSize);
+    const y = Math.floor((pointer.worldY - this.origin.y) / config.gridSize);
     if (Math.abs(x) > 12 || Math.abs(y) > 8) {
       this.statusText.setText('Click within the workshop grid.');
       return;
@@ -164,12 +164,12 @@ export class WorkshopScene extends Phaser.Scene {
     this.partSprites.forEach(sprite => sprite.destroy());
     this.partSprites = this.design.map((part, index) => {
       const sprite = this.add.image(
-        this.origin.x + part.x * config.gridSize,
-        this.origin.y + part.y * config.gridSize,
+        this.origin.x + (part.x + 0.5) * config.gridSize,
+        this.origin.y + (part.y + 0.5) * config.gridSize,
         part.type,
       ).setDisplaySize(
-        part.type === 'wheel' ? config.wheelRadius * 2.04 : part.type === 'frame' ? config.gridSize * 1.22 : config.gridSize,
-        part.type === 'wheel' ? config.wheelRadius * 2.04 : part.type === 'frame' ? config.gridSize * 1.22 : config.gridSize,
+        part.type === 'wheel' ? config.wheelRadius * 2.04 : config.gridSize,
+        part.type === 'wheel' ? config.wheelRadius * 2.04 : config.gridSize,
       );
       sprite.setInteractive({ useHandCursor: true });
       sprite.on('pointerdown', (_pointer, _localX, _localY, event) => {

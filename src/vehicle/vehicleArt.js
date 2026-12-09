@@ -10,7 +10,7 @@ export function loadVehicleArt(scene) {
 export function createVehicleArt(scene, vehicle) {
   const decorations = vehicle.design
     .map((part, index) => ({ part, index }))
-    .filter(({ part }) => ['window', 'seat', 'light'].includes(part.type))
+    .filter(({ part }) => ['window', 'seat', 'light', 'booster'].includes(part.type))
     .map(({ part }) => ({
       sprite: scene.add.image(0, 0, part.type).setDisplaySize(config.gridSize * 0.9, config.gridSize * 0.9),
       offset: { x: part.x * config.gridSize, y: part.y * config.gridSize },

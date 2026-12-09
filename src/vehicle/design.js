@@ -6,12 +6,12 @@ export function designCost(design) {
 }
 
 export function validateDesign(design) {
-  if (!Array.isArray(design) || design.length === 0 || design.length > 60) {
-    return 'Use between 1 and 60 parts.';
+  if (!Array.isArray(design) || design.length === 0 || design.length > 120) {
+    return 'Use between 1 and 120 parts.';
   }
   const cells = new Set();
   for (const part of design) {
-    if (!part || !['frame', 'wheel', 'window', 'seat', 'light'].includes(part.type)) return 'Use frames, wheels, windows, seats, and lights.';
+    if (!part || !['frame', 'wheel', 'window', 'seat', 'light', 'booster'].includes(part.type)) return 'Use frames, wheels, windows, seats, lights, and rocket boosters.';
     if (!Number.isInteger(part.x) || !Number.isInteger(part.y) || Math.abs(part.x) > 12 || Math.abs(part.y) > 8) return 'Parts must use grid coordinates within the workshop.';
     if (part.rotation !== undefined && part.rotation !== 0) return 'This part does not support rotation yet.';
     const key = `${part.x},${part.y}`;

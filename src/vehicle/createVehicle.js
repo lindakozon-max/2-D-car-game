@@ -33,5 +33,5 @@ export function createVehicle(scene, design, origin = config.spawn) {
     });
     return wheel;
   });
-  return { chassis, wheels, blockOffsets, design };
+  return { chassis, wheels, blockOffsets, design, boosterCount: design.filter(part => part.type === 'booster').length };
 }

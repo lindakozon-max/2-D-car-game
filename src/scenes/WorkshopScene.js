@@ -14,6 +14,9 @@ export class WorkshopScene extends Phaser.Scene {
     graphics.generateTexture('seat', 40, 40);
     graphics.clear().fillStyle(0xfff0a3).fillCircle(20, 20, 15).lineStyle(3, 0x785b27).strokeCircle(20, 20, 15);
     graphics.generateTexture('light', 40, 40);
+    graphics.clear().fillStyle(0xd94b32).fillTriangle(20, 2, 5, 35, 35, 35).lineStyle(3, 0x662b22).strokeTriangle(20, 2, 5, 35, 35, 35);
+    graphics.fillStyle(0xffdf8a).fillTriangle(20, 12, 14, 29, 26, 29);
+    graphics.generateTexture('booster', 40, 40);
     graphics.destroy();
   }
 
@@ -57,9 +60,10 @@ export class WorkshopScene extends Phaser.Scene {
     this.createPartButton('window', 332, 104, 'Window');
     this.createPartButton('seat', 458, 104, 'Seat');
     this.createPartButton('light', 584, 104, 'Light');
-    this.createActionButton(710, 104, 'Undo', () => this.undo());
-    this.createActionButton(836, 104, 'Redo', () => this.redo());
-    this.createActionButton(962, 104, 'Clear', () => this.clearDesign());
+    this.createPartButton('booster', 710, 104, 'Rocket');
+    this.createActionButton(836, 104, 'Undo', () => this.undo());
+    this.createActionButton(962, 104, 'Redo', () => this.redo());
+    this.createActionButton(1088, 104, 'Clear', () => this.clearDesign());
     this.statusText = this.add.text(24, 145, '', {
       fontFamily: 'system-ui, sans-serif', fontSize: '13px', color: '#76553d',
     });
@@ -69,7 +73,7 @@ export class WorkshopScene extends Phaser.Scene {
     this.updateStatus();
 
     this.input.on('pointerdown', pointer => {
-      if (pointer.y < 190) return;
+    if (pointer.y < 190) return;
       this.placePart(pointer);
     });
   }
@@ -144,7 +148,7 @@ export class WorkshopScene extends Phaser.Scene {
   placePart(pointer) {
     const x = Math.floor((pointer.worldX - this.origin.x) / config.gridSize);
     const y = Math.floor((pointer.worldY - this.origin.y) / config.gridSize);
-    if (Math.abs(x) > 12 || Math.abs(y) > 8) {
+      if (Math.abs(x) > 12 || Math.abs(y) > 8) {
       this.statusText.setText('Click within the workshop grid.');
       return;
     }
@@ -152,8 +156,8 @@ export class WorkshopScene extends Phaser.Scene {
       this.statusText.setText('That grid cell is already occupied.');
       return;
     }
-    if (this.design.length >= 60) {
-      this.showValidationError('The design already has 60 parts, the maximum.');
+    if (this.design.length >= 120) {
+      this.showValidationError('The design already has 120 parts, the maximum.');
       return;
     }
     this.updateDesign([...this.design, { type: this.selectedType, x, y, rotation: 0 }]);

@@ -17,9 +17,9 @@ test('rejects overlaps, malformed data and features not implemented yet', () => 
   assert.ok(validateDesign([...starterDesign, starterDesign[0]]));
   assert.ok(validateDesign([{ type: 'booster', x: 0, y: 0 }]));
 });
-test('rejects designs with more than 60 parts', () => {
-  const design = Array.from({ length: 61 }, (_, index) => ({
+test('rejects designs with more than 120 parts', () => {
+  const design = Array.from({ length: 121 }, (_, index) => ({
     type: 'frame', x: (index % 13) - 6, y: Math.floor(index / 13),
   }));
-  assert.match(validateDesign(design), /1 and 60/);
+  assert.match(validateDesign(design), /1 and 120/);
 });

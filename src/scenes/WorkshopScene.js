@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { config } from '../config.js';
 import { starterDesign } from '../vehicle/parts.js';
+import { parkCar, nextCarName } from '../vehicle/garage.js';
 
 // Workshop designs stay as plain data until DriveScene turns them into physics bodies.
 export class WorkshopScene extends Phaser.Scene {
@@ -62,6 +63,7 @@ export class WorkshopScene extends Phaser.Scene {
     this.createActionButton(836, 104, 'Undo', () => this.undo());
     this.createActionButton(962, 104, 'Redo', () => this.redo());
     this.createActionButton(1088, 104, 'Clear', () => this.clearDesign());
+    this.createActionButton(80, 208, 'Park in Garage', () => this.parkCurrentDesign());
     this.statusText = this.add.text(24, 145, '', {
       fontFamily: 'system-ui, sans-serif', fontSize: '13px', color: '#76553d',
     });
@@ -71,7 +73,7 @@ export class WorkshopScene extends Phaser.Scene {
     this.updateStatus();
 
     this.input.on('pointerdown', pointer => {
-    if (pointer.y < 190) return;
+      if (pointer.y < 254) return;
       this.placePart(pointer);
     });
   }
@@ -146,7 +148,7 @@ export class WorkshopScene extends Phaser.Scene {
   placePart(pointer) {
     const x = Math.floor((pointer.worldX - this.origin.x) / config.gridSize);
     const y = Math.floor((pointer.worldY - this.origin.y) / config.gridSize);
-      if (Math.abs(x) > 12 || Math.abs(y) > 8) {
+    if (Math.abs(x) > 12 || Math.abs(y) > 8) {
       this.statusText.setText('Click within the workshop grid.');
       return;
     }
@@ -188,5 +190,17 @@ export class WorkshopScene extends Phaser.Scene {
 
   showValidationError(message) {
     if (this.errorText) this.errorText.setText(message ? `Cannot open Drive: ${message}` : '');
+  }
+
+  parkCurrentDesign() {
+    const name = window.prompt('Name this car:', nextCarName());
+    if (name === null) return;
+    const cleanName = name.trim() || `Car ${Date.now()}`;
+    try {
+      parkCar(cleanName, this.design);
+      this.statusText.setText(`Parked "${cleanName}" in your garage.`);
+    } catch {
+      this.statusText.setText('Could not save this car. Browser storage may be full.');
+    }
   }
 }

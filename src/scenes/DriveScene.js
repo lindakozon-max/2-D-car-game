@@ -43,12 +43,24 @@ export class DriveScene extends Phaser.Scene {
     this.roadSegments = copyRoad(this.registry.get('drawnRoad') ?? []);
     this.roadPoints = [];
     this.isDrawingRoad = false;
-    this.roadSegments.forEach(segment => addRoadCollision(this, segment));
+    this.roadSegments.forEach(segment => { segment.body = addRoadCollision(this, segment); });
     this.drawRoadPreview();
     this.roadHint = this.add.text(18, 72, 'Drag on the ground to draw a road', {
       fontFamily: 'monospace', fontSize: '14px', color: '#fff9e9',
       backgroundColor: '#263f36cc', padding: { x: 9, y: 6 },
     }).setScrollFactor(0).setDepth(10);
+    this.eraseRoad = false;
+    this.eraseButton = this.add.container(18, 112).setScrollFactor(0).setDepth(10);
+    this.eraseButton.add([
+      this.add.rectangle(0, 0, 142, 34, 0xfff9e9).setStrokeStyle(2, 0x76553d),
+      this.add.text(-57, -9, 'Erase road: OFF', { fontFamily: 'monospace', fontSize: '13px', color: '#263f36' }),
+    ]);
+    this.eraseButton.setSize(142, 34).setInteractive({ useHandCursor: true });
+    this.eraseButton.on('pointerdown', (_pointer, _x, _y, event) => {
+      event.stopPropagation();
+      this.eraseRoad = !this.eraseRoad;
+      this.eraseButton.list[1].setText(`Erase road: ${this.eraseRoad ? 'ON' : 'OFF'}`);
+    });
     this.input.on('pointerdown', this.startRoadDrawing, this);
     this.input.on('pointermove', this.continueRoadDrawing, this);
     this.input.on('pointerup', this.finishRoadDrawing, this);
@@ -100,6 +112,10 @@ export class DriveScene extends Phaser.Scene {
 
   startRoadDrawing(pointer) {
     if (!pointer.leftButtonDown()) return;
+    if (this.eraseRoad) {
+      this.deleteRoadAt(pointer.worldX, pointer.worldY);
+      return;
+    }
     this.isDrawingRoad = true;
     this.roadPoints = [{ x: pointer.worldX, y: pointer.worldY }];
     this.drawRoadPreview();
@@ -125,8 +141,9 @@ export class DriveScene extends Phaser.Scene {
       const start = this.roadPoints[index - 1], finish = this.roadPoints[index];
       const length = Phaser.Math.Distance.Between(start.x, start.y, finish.x, finish.y);
       if (length < 8) continue;
-      addRoadCollision(this, { start, finish });
-      this.roadSegments.push({ start, finish });
+      const segment = { start, finish };
+      segment.body = addRoadCollision(this, segment);
+      this.roadSegments.push(segment);
     }
     this.roadPoints = [];
     this.registry.set('drawnRoad', copyRoad(this.roadSegments));
@@ -144,5 +161,24 @@ export class DriveScene extends Phaser.Scene {
         this.roadGraphics.lineBetween(start.x, start.y, finish.x, finish.y);
       }
     }
+  }
+
+  deleteRoadAt(x, y) {
+    const distanceToSegment = ({ start, finish }) => {
+      const dx = finish.x - start.x, dy = finish.y - start.y;
+      const lengthSquared = dx * dx + dy * dy;
+      const along = lengthSquared ? Phaser.Math.Clamp(((x - start.x) * dx + (y - start.y) * dy) / lengthSquared, 0, 1) : 0;
+      return Phaser.Math.Distance.Between(x, y, start.x + along * dx, start.y + along * dy);
+    };
+    let closest = -1, closestDistance = 24;
+    this.roadSegments.forEach((segment, index) => {
+      const distance = distanceToSegment(segment);
+      if (distance < closestDistance) { closest = index; closestDistance = distance; }
+    });
+    if (closest < 0) return;
+    const [removed] = this.roadSegments.splice(closest, 1);
+    if (removed.body) this.matter.world.remove(removed.body);
+    this.registry.set('drawnRoad', copyRoad(this.roadSegments));
+    this.drawRoadPreview();
   }
 }

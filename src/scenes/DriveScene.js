@@ -4,6 +4,8 @@ import { starterDesign } from '../vehicle/parts.js';
 import { createVehicle } from '../vehicle/createVehicle.js';
 import { createTestTrack, trackWidth } from '../tracks/testTrack.js';
 import { loadVehicleArt, createVehicleArt, updateVehicleArt } from '../vehicle/vehicleArt.js';
+import { applyBoost } from '../vehicle/boost.js';
+import { copyRoad, addRoadCollision } from '../tracks/drawnRoad.js';
 
 export class DriveScene extends Phaser.Scene {
   constructor() { super('Drive'); }
@@ -26,6 +28,8 @@ export class DriveScene extends Phaser.Scene {
     this.art = createVehicleArt(this, this.vehicle);
     this.fuelCapacity = Math.min(this.vehicle.boosterCount, 100) * 10;
     this.fuel = this.fuelCapacity;
+    this.fuelGauge = null;
+    this.fuelText = null;
     if (this.fuelCapacity) {
       this.fuelGauge = this.add.graphics().setScrollFactor(0);
       this.fuelGauge.setDepth(10);
@@ -36,7 +40,11 @@ export class DriveScene extends Phaser.Scene {
       this.updateFuelText();
     }
     this.roadGraphics = this.add.graphics().setDepth(1);
-    this.roadSegments = [];
+    this.roadSegments = copyRoad(this.registry.get('drawnRoad') ?? []);
+    this.roadPoints = [];
+    this.isDrawingRoad = false;
+    this.roadSegments.forEach(segment => addRoadCollision(this, segment));
+    this.drawRoadPreview();
     this.roadHint = this.add.text(18, 72, 'Drag on the ground to draw a road', {
       fontFamily: 'monospace', fontSize: '14px', color: '#fff9e9',
       backgroundColor: '#263f36cc', padding: { x: 9, y: 6 },
@@ -48,6 +56,8 @@ export class DriveScene extends Phaser.Scene {
       this.input.off('pointerdown', this.startRoadDrawing, this);
       this.input.off('pointermove', this.continueRoadDrawing, this);
       this.input.off('pointerup', this.finishRoadDrawing, this);
+      this.fuelText = null;
+      this.fuelGauge = null;
     });
     this.keys = this.input.keyboard.addKeys({ left: 'A', right: 'D', arrowLeft: 'LEFT', arrowRight: 'RIGHT', brake: 'SPACE', reset: 'R' }, false);
     this.cameras.main.setBounds(0, -240, trackWidth, 840);
@@ -64,12 +74,12 @@ export class DriveScene extends Phaser.Scene {
     const usingBoost = Boolean(direction && this.fuel > 0 && !this.keys.brake.isDown && this.fuelCapacity);
     if (usingBoost) this.fuel = Math.max(0, this.fuel - elapsed);
     else if (this.fuelCapacity) this.fuel = Math.min(this.fuelCapacity, this.fuel + elapsed * 0.1);
-    const boostMultiplier = usingBoost ? Math.min(100, 1 + this.vehicle.boosterCount * 0.99) : 1;
+    if (usingBoost) applyBoost(chassis, this.vehicle.boosterCount, direction);
     for (const wheel of wheels) {
       if (this.keys.brake.isDown) Body.setAngularVelocity(wheel, wheel.angularVelocity * config.brakeStrength);
       else if (direction) Body.setAngularVelocity(wheel, Phaser.Math.Clamp(
-        wheel.angularVelocity + direction * config.motorAcceleration * boostMultiplier * Math.min(delta, 33) / 16.67,
-        -config.maxWheelSpeed * boostMultiplier, config.maxWheelSpeed * boostMultiplier,
+        wheel.angularVelocity + direction * config.motorAcceleration * Math.min(delta, 33) / 16.67,
+        -config.maxWheelSpeed, config.maxWheelSpeed,
       ));
     }
     if (this.fuelText) this.updateFuelText(usingBoost);
@@ -78,8 +88,8 @@ export class DriveScene extends Phaser.Scene {
   }
 
   updateFuelText(usingBoost = false) {
-    const speed = Math.min(100, 1 + this.vehicle.boosterCount * 0.99);
-    this.fuelText.setText(`ROCKET FUEL ${this.fuel.toFixed(1)} / ${this.fuelCapacity}s\n${usingBoost ? `${speed.toFixed(0)}x BOOST` : 'Release throttle to refuel'}`);
+    if (!this.fuelText || !this.fuelGauge || this.fuelCapacity <= 0) return;
+    this.fuelText.setText(`ROCKET FUEL ${this.fuel.toFixed(1)} / ${this.fuelCapacity}s\n${usingBoost ? 'BOOSTING' : 'Release throttle to refuel'}`);
     const fillWidth = 48 * this.fuel / this.fuelCapacity;
     this.fuelGauge.clear();
     this.fuelGauge.fillStyle(0x263f36, 0.9).fillRoundedRect(config.width - 282, 24, 58, 42, 7);
@@ -115,13 +125,11 @@ export class DriveScene extends Phaser.Scene {
       const start = this.roadPoints[index - 1], finish = this.roadPoints[index];
       const length = Phaser.Math.Distance.Between(start.x, start.y, finish.x, finish.y);
       if (length < 8) continue;
-      const angle = Phaser.Math.Angle.Between(start.x, start.y, finish.x, finish.y);
-      this.matter.add.rectangle((start.x + finish.x) / 2, (start.y + finish.y) / 2, length + 18, 28, {
-        isStatic: true, angle, friction: 0.9,
-      });
+      addRoadCollision(this, { start, finish });
       this.roadSegments.push({ start, finish });
     }
     this.roadPoints = [];
+    this.registry.set('drawnRoad', copyRoad(this.roadSegments));
     this.drawRoadPreview();
   }
 

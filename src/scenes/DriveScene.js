@@ -45,22 +45,13 @@ export class DriveScene extends Phaser.Scene {
     this.isDrawingRoad = false;
     this.roadSegments.forEach(segment => { segment.body = addRoadCollision(this, segment); });
     this.drawRoadPreview();
-    this.roadHint = this.add.text(18, 72, 'Drag on the ground to draw a road', {
+    this.roadHint = this.add.text(18, 72, 'Drag to draw. Use Erase Road to remove a piece.', {
       fontFamily: 'monospace', fontSize: '14px', color: '#fff9e9',
       backgroundColor: '#263f36cc', padding: { x: 9, y: 6 },
     }).setScrollFactor(0).setDepth(10);
     this.eraseRoad = false;
-    this.eraseButton = this.add.container(18, 112).setScrollFactor(0).setDepth(10);
-    this.eraseButton.add([
-      this.add.rectangle(0, 0, 142, 34, 0xfff9e9).setStrokeStyle(2, 0x76553d),
-      this.add.text(-57, -9, 'Erase road: OFF', { fontFamily: 'monospace', fontSize: '13px', color: '#263f36' }),
-    ]);
-    this.eraseButton.setSize(142, 34).setInteractive({ useHandCursor: true });
-    this.eraseButton.on('pointerdown', (_pointer, _x, _y, event) => {
-      event.stopPropagation();
-      this.eraseRoad = !this.eraseRoad;
-      this.eraseButton.list[1].setText(`Erase road: ${this.eraseRoad ? 'ON' : 'OFF'}`);
-    });
+    this.game.events.emit('road-erase-changed', false);
+    this.game.events.on('toggle-road-erase', this.toggleRoadErase, this);
     this.input.on('pointerdown', this.startRoadDrawing, this);
     this.input.on('pointermove', this.continueRoadDrawing, this);
     this.input.on('pointerup', this.finishRoadDrawing, this);
@@ -68,6 +59,7 @@ export class DriveScene extends Phaser.Scene {
       this.input.off('pointerdown', this.startRoadDrawing, this);
       this.input.off('pointermove', this.continueRoadDrawing, this);
       this.input.off('pointerup', this.finishRoadDrawing, this);
+      this.game.events.off('toggle-road-erase', this.toggleRoadErase, this);
       this.fuelText = null;
       this.fuelGauge = null;
     });
@@ -180,5 +172,10 @@ export class DriveScene extends Phaser.Scene {
     if (removed.body) this.matter.world.remove(removed.body);
     this.registry.set('drawnRoad', copyRoad(this.roadSegments));
     this.drawRoadPreview();
+  }
+
+  toggleRoadErase() {
+    this.eraseRoad = !this.eraseRoad;
+    this.game.events.emit('road-erase-changed', this.eraseRoad);
   }
 }

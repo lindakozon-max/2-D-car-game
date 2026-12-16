@@ -38,6 +38,10 @@ function switchScene(key) {
     const button = document.querySelector(`#${id}`);
     button.setAttribute('aria-pressed', String(key === scene));
   }
+  const eraseButton = document.querySelector('#road-erase');
+  eraseButton.style.display = key === 'Drive' ? '' : 'none';
+  eraseButton.setAttribute('aria-pressed', 'false');
+  eraseButton.textContent = 'Erase Road: Off';
   document.querySelector('#status').textContent = key === 'Drive'
     ? 'Take the buggy for a test drive, or open your workshop.'
     : key === 'Garage' ? 'Your parked cars are saved in this browser.' : 'Your workshop is ready for your ideas.';
@@ -46,7 +50,14 @@ function switchScene(key) {
 document.querySelector('#drive').onclick = () => switchScene('Drive');
 document.querySelector('#workshop').onclick = () => switchScene('Workshop');
 document.querySelector('#garage').onclick = () => switchScene('Garage');
+document.querySelector('#road-erase').onclick = () => game.events.emit('toggle-road-erase');
+game.events.on('road-erase-changed', enabled => {
+  const button = document.querySelector('#road-erase');
+  button.textContent = `Erase Road: ${enabled ? 'On' : 'Off'}`;
+  button.setAttribute('aria-pressed', String(enabled));
+});
 game.events.on('open-workshop', () => switchScene('Workshop'));
+document.querySelector('#road-erase').style.display = '';
 // Prevent page scrolling while driving, but preserve normal keyboard navigation elsewhere.
 document.querySelector('#game').addEventListener('keydown', event => {
   if (['ArrowLeft', 'ArrowRight', ' '].includes(event.key)) event.preventDefault();
